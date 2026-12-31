@@ -1,0 +1,7 @@
+{
+  "upstream_repo": "https://github.com/mytv-android/mytv-android",
+  "upstream_branch": "stable",
+  "upstream_commit": "49f4232e961f316240721b34180ce2906017c571",
+  "adapt_version": "0.0.1",
+  "version_code": 1
+}

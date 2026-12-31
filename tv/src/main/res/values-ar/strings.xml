@@ -804,6 +804,8 @@
     <string name="ui_epg_source_load_all">تحميل جميع الأدلة معًا</string>
     <string name="ui_epg_source_load_all_desc">قد يصبح بطيئًا جدًا أو يتوقف مع كثرة الأدلة؛ اتركه معطّلًا عادةً</string>
     <string name="ui_app_startup_page">الصفحة عند فتح التطبيق</string>
+    <string name="ui_app_startup_all_channels">فتح جميع القنوات عند بدء التشغيل</string>
+    <string name="ui_app_startup_all_channels_desc">الانتقال مباشرة إلى قائمة جميع القنوات عند فتح التطبيق، مع تجاوز إعداد صفحة البدء. متوقف افتراضيًا</string>
     <string name="ui_dashboard_module_dashboard">الرئيسية</string>
     <string name="lang_code">ar</string>
     <string name="ui_crash_handler_time_prefix">وقت التعطل: </string>

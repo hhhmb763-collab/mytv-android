@@ -1,3 +1,31 @@
+# mytv-android 适配版
+
+> 本仓库是 [mytv-android/mytv-android](https://github.com/mytv-android/mytv-android)（AGPL-3.0）`stable` 分支的适配版，保留上游完整历史与许可证。以下为适配版说明，上游原 README 在其后。
+
+## 适配版改动
+
+- **新包名** `io.github.hhhmb763.mytv`，与原版共存、互不覆盖（源码包结构不变，只改 applicationId）。
+- **启动时自动进入全部频道**：设置 → 外观 →「启动时自动进入全部频道」开关，**默认关闭**；手动打开后，打开应用直接进入全部频道列表（优先于「打开应用时进入」设置），关掉恢复原启动行为。
+- **检测更新**改到本仓库 [Releases](https://github.com/hhhmb763-collab/mytv-android/releases)，按当前 ABI 自动选对应 APK 并校验 SHA-256。
+- 版本从 `v0.0.1` 起独立递增，与上游版本号无关；上游基线记录在 [`.github/upstream.json`](.github/upstream.json) 与 [`UPSTREAM.md`](UPSTREAM.md)。
+
+## 下载与安装
+
+到 [Releases](https://github.com/hhhmb763-collab/mytv-android/releases) 下载：
+
+- `mytv-android-tv-<版本>-armeabi-v7a-sdk23-original.apk`：32 位 ARM 电视/盒子（如海信 arm32、Android 12 电视）。
+- `mytv-android-tv-<版本>-arm64-v8a-sdk23-original.apk`：64 位 ARM 设备。
+
+最低 Android 6.0（SDK 23）。APK 为云端构建的 release 签名包，校验值见 Release 说明与 `SHA256SUMS`。
+
+## 上游自动同步
+
+每 6 小时检测上游 `stable` 分支新提交：自动合并 → 递增适配版版本 → 云端构建双 ABI 签名 APK → 发布 Release。合并冲突或构建失败时自动开 Issue 并停止，不发布坏包。详见 [`.github/workflows/upstream-sync.yml`](.github/workflows/upstream-sync.yml)。
+
+> 说明：上游源码在 `stable` 分支，`main` 分支与上游 Release 标签只有文档、无源码，因此自动同步跟踪的是 `stable` 分支提交，而不是上游 Release 标签。
+
+---
+
 <div align="center">
     <h1>电视直播<sup>TV</sup></h1>
 <div align="center">

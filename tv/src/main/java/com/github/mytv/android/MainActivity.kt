@@ -183,12 +183,17 @@ class MainActivity : AppCompatActivity() {
         applyFusionNavigation(intent)
         applyNavIntent(intent)
         if (shouldStartLivePlayer(
-                startupScreen = Screens.resolveStartupScreen(
-                    SP.getString(
-                        Configs.KEY.APP_STARTUP_SCREEN.name,
-                        Screens.Dashboard.name,
-                    )
-                ).name,
+                // 适配版：开启「启动时自动进入全部频道」后不再直进直播播放器
+                startupScreen = if (Configs.appStartupAllChannels) {
+                    Screens.Channels.name
+                } else {
+                    Screens.resolveStartupScreen(
+                        SP.getString(
+                            Configs.KEY.APP_STARTUP_SCREEN.name,
+                            Screens.Dashboard.name,
+                        )
+                    ).name
+                },
                 hasDeepLink = intent.data != null,
                 startupPlayerAlreadyLaunched = startupPlayerLaunched,
                 navTarget = navTarget,
@@ -337,15 +342,22 @@ class MainActivity : AppCompatActivity() {
      */
     private fun startStartupPlayerIfNeeded() {
         // 直接从 SP 读取启动界面设置，绕过 SpState 缓存，确保读到最新持久化值。
-        val startupScreen = Screens.resolveStartupScreen(
+        val configuredStartupScreen = Screens.resolveStartupScreen(
             SP.getString(
                 Configs.KEY.APP_STARTUP_SCREEN.name,
                 Screens.Dashboard.name,
             )
         ).name
         // 同步 SpState 缓存，避免 Compose UI 与 SP 不一致
-        if (Configs.appStartupScreen != startupScreen) {
-            Configs.appStartupScreen = startupScreen
+        if (Configs.appStartupScreen != configuredStartupScreen) {
+            Configs.appStartupScreen = configuredStartupScreen
+        }
+        // 适配版：开启「启动时自动进入全部频道」后不再直进直播播放器，
+        // 且不改写用户原有的启动页面设置
+        val startupScreen = if (Configs.appStartupAllChannels) {
+            Screens.Channels.name
+        } else {
+            configuredStartupScreen
         }
         if (!shouldStartLivePlayer(
                 startupScreen = startupScreen,

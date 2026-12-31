@@ -1,0 +1,157 @@
+name: Build and Release (adapted)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（不带 v，如 0.0.1）；留空则用 .github/upstream.json 里的 adapt_version"
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: "版本号（不带 v）"
+        required: true
+        type: string
+      ref:
+        description: "要构建的提交/标签"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Resolve version
+        id: ver
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if [ -z "$VERSION" ]; then
+            VERSION="$(jq -r .adapt_version .github/upstream.json)"
+          fi
+          VERSION_CODE="$(jq -r .version_code .github/upstream.json)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "构建适配版 v$VERSION (versionCode=$VERSION_CODE)"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: gradle
+
+      - name: Decode keystore
+        env:
+          SIGN_KEY: ${{ secrets.SIGN_KEY }}
+        run: |
+          set -euo pipefail
+          echo "$SIGN_KEY" | base64 -d > keystore.jks
+          test -s keystore.jks
+
+      - name: Build original release APKs
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.version }}
+          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          KEYSTORE: ${{ github.workspace }}/keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          gradle_args=(
+            --no-daemon
+            --no-parallel
+            --max-workers=1
+            '-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8'
+          )
+          ./gradlew "${gradle_args[@]}" :tv:assembleOriginalRelease --stacktrace
+          ./gradlew "${gradle_args[@]}" tv:copyAndRenameOriginalReleaseApk
+          ls -la tv/build/outputs/apk/release/
+
+      - name: Collect and verify APKs
+        id: apks
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          mkdir -p dist
+          for abi in armeabi-v7a arm64-v8a; do
+            apk="tv/build/outputs/apk/release/mytv-android-tv-${VERSION}-${abi}-sdk23-original.apk"
+            test -f "$apk" || { echo "缺少 APK: $apk"; ls tv/build/outputs/apk/release/; exit 1; }
+            cp "$apk" dist/
+          done
+          AAPT2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          for apk in dist/*.apk; do
+            echo "== $apk"
+            "$AAPT2" dump badging "$apk" | grep -E "^package:|^sdkVersion:|^native-code:" || true
+            "$AAPT2" dump badging "$apk" | grep -q "name='io.github.hhhmb763.mytv'" || { echo "包名不对: $apk"; exit 1; }
+            "$AAPT2" dump badging "$apk" | grep -q "versionName='${VERSION}'" || { echo "版本不对: $apk"; exit 1; }
+            "$APKSIGNER" verify --print-certs "$apk" | head -3
+          done
+          "$AAPT2" dump badging "dist/mytv-android-tv-${VERSION}-armeabi-v7a-sdk23-original.apk" | grep -q "armeabi-v7a" || { echo "armeabi-v7a 包 ABI 不对"; exit 1; }
+          "$AAPT2" dump badging "dist/mytv-android-tv-${VERSION}-arm64-v8a-sdk23-original.apk" | grep -q "arm64-v8a" || { echo "arm64-v8a 包 ABI 不对"; exit 1; }
+          (cd dist && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Prepare release notes
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          {
+            python3 .github/scripts/extract_changelog.py "$VERSION" || echo "适配版 v${VERSION} 发布。"
+            echo ""
+            echo "## 下载"
+            echo ""
+            echo "- \`mytv-android-tv-${VERSION}-armeabi-v7a-sdk23-original.apk\`：32 位 ARM 电视/盒子（如海信 arm32 电视）"
+            echo "- \`mytv-android-tv-${VERSION}-arm64-v8a-sdk23-original.apk\`：64 位 ARM 设备"
+            echo ""
+            echo "包名 \`io.github.hhhmb763.mytv\`，与原版共存。设置 → 外观 →「启动时自动进入全部频道」默认关闭，打开后启动直达全部频道。"
+            echo ""
+            echo "## APK SHA-256"
+            for apk in dist/*.apk; do
+              name="$(basename "$apk")"
+              echo "- \`$name\` | \`$(sha256sum "$apk" | cut -d' ' -f1)\` | \`$(stat -c%s "$apk")\`"
+            done
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.apk dist/SHA256SUMS --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" dist/*.apk dist/SHA256SUMS \
+              --title "v${VERSION} 适配版" \
+              --notes-file release-notes.md \
+              --target "$(git rev-parse HEAD)"
+          fi
+          gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[].name]}'

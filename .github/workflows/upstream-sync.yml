@@ -1,0 +1,146 @@
+name: Upstream sync (auto adapt and release)
+
+on:
+  schedule:
+    # 每 6 小时检测一次上游 stable 分支
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      updated: ${{ steps.check.outputs.updated }}
+      version: ${{ steps.bump.outputs.version }}
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check upstream stable
+        id: check
+        run: |
+          set -euo pipefail
+          UPSTREAM_REPO="$(jq -r .upstream_repo .github/upstream.json)"
+          UPSTREAM_BRANCH="$(jq -r .upstream_branch .github/upstream.json)"
+          BASELINE="$(jq -r .upstream_commit .github/upstream.json)"
+          LATEST="$(git ls-remote "$UPSTREAM_REPO" "refs/heads/$UPSTREAM_BRANCH" | cut -f1)"
+          echo "上游 $UPSTREAM_BRANCH 最新: $LATEST"
+          echo "本仓库基线:            $BASELINE"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          if [ -z "$LATEST" ]; then
+            echo "拿不到上游最新提交" >&2
+            exit 1
+          fi
+          if [ "$LATEST" = "$BASELINE" ]; then
+            echo "上游无新版，结束。"
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "检测到上游更新，开始自动适配。"
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream
+        if: steps.check.outputs.updated == 'true'
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          UPSTREAM_REPO="$(jq -r .upstream_repo .github/upstream.json)"
+          UPSTREAM_BRANCH="$(jq -r .upstream_branch .github/upstream.json)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM_REPO" || git remote set-url upstream "$UPSTREAM_REPO"
+          git fetch --no-tags upstream "$UPSTREAM_BRANCH"
+          if git merge --no-edit FETCH_HEAD; then
+            echo "合并干净。"
+          else
+            CONFLICTS="$(git diff --name-only --diff-filter=U || true)"
+            git merge --abort || true
+            TITLE="[上游同步] 合并上游 stable 出现冲突，需手动适配"
+            BODY="自动同步上游 \`stable\`（${{ steps.check.outputs.latest }}）时合并冲突，已停止自动发版，不会发布坏包。
+
+          冲突文件：
+          \`\`\`
+          $CONFLICTS
+          \`\`\`
+
+          workflow 运行：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            EXISTING="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
+            if [ -n "$EXISTING" ]; then
+              gh issue comment "$EXISTING" --body "$BODY"
+            else
+              gh issue create --title "$TITLE" --body "$BODY"
+            fi
+            echo "合并冲突，已开/更新 Issue 并停止。" >&2
+            exit 1
+          fi
+
+      - name: Bump version and changelog
+        if: steps.check.outputs.updated == 'true'
+        id: bump
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 .github/scripts/bump_version.py "${{ steps.check.outputs.latest }}")"
+          echo "新适配版版本: v$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/upstream.json CHANGELOG.md
+          git commit -m "release: v$VERSION 同步上游 stable ${{ steps.check.outputs.latest }}"
+          git tag "v$VERSION"
+
+      - name: Push main and tag
+        if: steps.check.outputs.updated == 'true'
+        id: push
+        run: |
+          set -euo pipefail
+          git push origin main
+          git push origin "v${{ steps.bump.outputs.version }}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.updated == 'true'
+    uses: ./.github/workflows/build-release.yml
+    with:
+      version: ${{ needs.sync.outputs.version }}
+      ref: ${{ needs.sync.outputs.sha }}
+    secrets: inherit
+
+  notify-build-failure:
+    needs: [sync, build]
+    if: failure() && needs.sync.outputs.updated == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open issue on build failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TITLE="[上游同步] v${{ needs.sync.outputs.version }} 云端构建/发布失败"
+          BODY="上游同步已合并并打标签 v${{ needs.sync.outputs.version }}，但云端构建或发布失败，Release 未发布。
+
+          workflow 运行：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          修复后可手动触发 build-release workflow（version 填 ${{ needs.sync.outputs.version }}）重新构建发布。"
+          EXISTING="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty' --repo "${{ github.repository }}")"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "$BODY" --repo "${{ github.repository }}"
+          else
+            gh issue create --title "$TITLE" --body "$BODY" --repo "${{ github.repository }}"
+          fi

@@ -93,6 +93,9 @@ object Configs {
         /** 打开直接进入直播 */
         APP_STARTUP_SCREEN,
 
+        /** 启动时自动进入全部频道（适配版新增，默认关闭） */
+        APP_STARTUP_ALL_CHANNELS,
+
         /** 启用系统备份 */
         APP_BACKUP_ENABLE,
 
@@ -771,6 +774,9 @@ object Configs {
 
     /** 起始界面 */
     var appStartupScreen by SpState.string(KEY.APP_STARTUP_SCREEN.name, Screens.Dashboard.name)
+
+    /** 启动时自动进入全部频道（适配版新增，默认关闭；开启后启动直达全部频道，优先于起始界面设置） */
+    var appStartupAllChannels by SpState.boolean(KEY.APP_STARTUP_ALL_CHANNELS.name, false)
 
     /** 启用系统备份 */
     var appBackupEnable by SpState.boolean(KEY.APP_BACKUP_ENABLE.name, true)
@@ -2419,6 +2425,7 @@ object Configs {
             cachePathExternal = cachePathExternal,
             appAgreementAgreed = appAgreementAgreed,
             appStartupScreen = appStartupScreen,
+            appStartupAllChannels = appStartupAllChannels,
             debugDeveloperMode = debugDeveloperMode,
             debugShowFps = debugShowFps,
             debugShowVideoPlayerMetadata = debugShowVideoPlayerMetadata,
@@ -2622,6 +2629,7 @@ object Configs {
         configs.cachePathExternal?.let { cachePathExternal = it }
         configs.appAgreementAgreed?.let { appAgreementAgreed = it }
         configs.appStartupScreen?.let { appStartupScreen = Screens.resolveStartupScreen(it).name }
+        configs.appStartupAllChannels?.let { appStartupAllChannels = it }
         configs.debugDeveloperMode?.let { debugDeveloperMode = it }
         configs.debugShowFps?.let { debugShowFps = it }
         configs.debugShowVideoPlayerMetadata?.let { debugShowVideoPlayerMetadata = it }
@@ -2847,6 +2855,7 @@ object Configs {
         val cachePathExternal: Boolean? = null,
         val appAgreementAgreed: Boolean? = null,
         val appStartupScreen: String? = null,
+        val appStartupAllChannels: Boolean? = null,
         val debugDeveloperMode: Boolean? = null,
         val debugShowFps: Boolean? = null,
         val debugShowVideoPlayerMetadata: Boolean? = null,

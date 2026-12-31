@@ -182,6 +182,13 @@ fun rememberSettingsSearchEntries(
         choice = appStartupScreenChoice(),
     )
     list += SettingsSearchEntry(
+        category = SettingsCategories.LOOK,
+        title = stringResource(R.string.ui_app_startup_all_channels),
+        description = stringResource(R.string.ui_app_startup_all_channels_desc),
+        isSwitch = true,
+        switchOn = Configs.appStartupAllChannels,
+    )
+    list += SettingsSearchEntry(
         category = SettingsCategories.PLAYER,
         title = stringResource(R.string.ui_channel_view_picture_in_picture),
         isSwitch = true,

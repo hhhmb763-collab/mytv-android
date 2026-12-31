@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.github.mytv.android.R
+import com.github.mytv.android.ui.material.Switch
 import com.github.mytv.android.ui.screen.settings.SettingsViewModel
 import com.github.mytv.android.ui.screen.settings.components.SettingsCategoryScreen
 import com.github.mytv.android.ui.screen.settings.components.SettingsChoice
@@ -87,6 +88,17 @@ fun SettingsLookScreen(
                 SettingsPickerItem(
                     title = stringResource(R.string.ui_app_startup_page),
                     choice = appStartupScreenChoice(),
+                )
+            }
+
+            item(key = "look_startup_all_channels") {
+                SettingsListItem(
+                    headlineContent = stringResource(R.string.ui_app_startup_all_channels),
+                    supportingContent = stringResource(R.string.ui_app_startup_all_channels_desc),
+                    trailingContent = { Switch(Configs.appStartupAllChannels, null) },
+                    onSelect = {
+                        Configs.appStartupAllChannels = !Configs.appStartupAllChannels
+                    },
                 )
             }
 

@@ -17,7 +17,7 @@ object Constants {
     /**
      * 应用 代码仓库
      */
-    const val APP_REPO = "https://github.com/mytv-android/mytv-android"
+    const val APP_REPO = "https://github.com/hhhmb763-collab/mytv-android"
 
     /**
      * 交流群 telegram
@@ -86,10 +86,11 @@ object Constants {
     /**
      * Git最新版本信息
      */
+    // 适配版：检测更新改到适配版自己的仓库，三个通道统一指向同一 Release 源
     val GIT_RELEASE_LATEST_URL = mapOf(
-        "stable" to "https://gitee.com/api/v5/repos/mytv-android/mytvstable/releases/latest",
-        "beta" to "https://gitee.com/api/v5/repos/mytv-android/mytvbeta/releases/latest",
-        "dev" to "https://gitee.com/api/v5/repos/mytv-android/mytvdev/releases/latest",
+        "stable" to "https://api.github.com/repos/hhhmb763-collab/mytv-android/releases/latest",
+        "beta" to "https://api.github.com/repos/hhhmb763-collab/mytv-android/releases/latest",
+        "dev" to "https://api.github.com/repos/hhhmb763-collab/mytv-android/releases/latest",
     )
 
     /**

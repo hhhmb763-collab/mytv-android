@@ -1,14 +1,7 @@
-name: Kotlin CI
+name: Kotlin CI (upstream, manual only)
 
 on:
-  push:
-    branches:
-      - main
-      - beta
-      - dev
-  pull_request_target:
-    branches:
-      - dev
+  workflow_dispatch:
 
 jobs:
   build:

@@ -369,7 +369,12 @@ fun MainScreen(
                             // 启动页面来自持久化配置，云同步/网页面板推送可能写入设置页之外的值；
                             // 不收敛的话 navigateSingleTop 会先 popUpTo 一个返回栈上不存在的路由，
                             // 导航被忽略，用户停在主页。
-                            val startup = Screens.resolveStartupScreen(Configs.appStartupScreen).name
+                            // 适配版：开启「启动时自动进入全部频道」后，启动直达全部频道，优先于起始界面设置
+                            val startup = if (Configs.appStartupAllChannels) {
+                                Screens.Channels.name
+                            } else {
+                                Screens.resolveStartupScreen(Configs.appStartupScreen).name
+                            }
                             if (toSettings) {
                                 // 直接导航到设置，Dashboard 静默入栈保证 Back 键可退回
                                 navController.navigate(Screens.Dashboard.name)

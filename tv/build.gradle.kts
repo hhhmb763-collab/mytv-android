@@ -47,12 +47,12 @@ android {
     }
     
     defaultConfig {
-        applicationId = "com.github.mytv.android"
+        applicationId = "io.github.hhhmb763.mytv"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = "${System.getenv("VERSION_CODE") ?: 1}".toInt()
-        versionName = "3.0.0.${System.getenv("VERSION_CODE")}"//.${System.getenv("COMMIT_HASH")}"
+        versionName = System.getenv("VERSION_NAME") ?: "0.0.1"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -154,12 +154,12 @@ android {
 
         create("disguised") {
             dimension = "version"
-            applicationId = "com.chinablue.tv"
+            applicationId = "io.github.hhhmb763.mytv.disguised"
         }
 
         create("x5offline") {
             dimension = "version"
-            applicationId = "com.github.mytv.android.x5offline"
+            applicationId = "io.github.hhhmb763.mytv.x5offline"
             ndk {
                 abiFilters += listOf("armeabi-v7a", "arm64-v8a")
             }

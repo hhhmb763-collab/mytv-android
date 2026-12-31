@@ -955,6 +955,8 @@
     <string name="ui_epg_source_load_all">同时加载全部节目单</string>
     <string name="ui_epg_source_load_all_desc">节目单多时会很慢甚至闪退，一般保持关闭</string>
     <string name="ui_app_startup_page">打开应用时进入</string>
+    <string name="ui_app_startup_all_channels">启动时自动进入全部频道</string>
+    <string name="ui_app_startup_all_channels_desc">开启后打开应用直接进入全部频道列表，优先于「打开应用时进入」设置；默认关闭</string>
     <string name="ui_dashboard_module_dashboard">首页</string>
     <string name="lang_code">zh</string>
     <string name="app_theme_color_pure">朴素颜色</string>
