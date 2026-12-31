@@ -1,6 +1,5 @@
 package com.github.mytv.core.data.repositories.git.parser
 
-import android.os.Build
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -28,7 +27,8 @@ class GithubGitReleaseParser : GitReleaseParser {
             // 如果是对象，直接使用
             jsonElement.jsonObject
         }
-        val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+        // 适配版只发布 armeabi-v7a（arm32）资产，固定按该 ABI 选包
+        val arch = "armeabi-v7a"
         // 不同变体的包名不同，必须下载同变体的 APK，否则安装时包名校验不通过。
         val variant = assetTag.ifBlank { "original" }
         val assets = json.getValue("assets").jsonArray

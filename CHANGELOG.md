@@ -6,5 +6,5 @@
 - 新包名 `io.github.hhhmb763.mytv`，与原版共存。
 - 新增设置开关「启动时自动进入全部频道」（设置 → 外观），默认关闭；打开后启动直达全部频道列表。
 - 检测更新改到本仓库 Releases，按 ABI 自动选包并校验 SHA-256。
-- 云端构建发布 armeabi-v7a（arm32 电视）与 arm64-v8a 两个 release 签名 APK。
+- 云端构建发布 armeabi-v7a（arm32 电视）与 arm64-v8a 两个 release 签名 APK（后续版本按规格只构建 arm32 一个 APK）。
 - 上游 `stable` 分支每 6 小时自动检测、合并适配、构建并发布新版；冲突或构建失败自动开 Issue 停止。

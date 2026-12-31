@@ -98,7 +98,7 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.ver.outputs.version }}"
           mkdir -p dist
-          for abi in armeabi-v7a arm64-v8a; do
+          for abi in armeabi-v7a; do
             apk="tv/build/outputs/apk/release/mytv-android-tv-${VERSION}-${abi}-sdk23-original.apk"
             test -f "$apk" || { echo "缺少 APK: $apk"; ls tv/build/outputs/apk/release/; exit 1; }
             cp "$apk" dist/
@@ -113,7 +113,6 @@ jobs:
             "$APKSIGNER" verify --print-certs "$apk" | head -3
           done
           "$AAPT2" dump badging "dist/mytv-android-tv-${VERSION}-armeabi-v7a-sdk23-original.apk" | grep -q "armeabi-v7a" || { echo "armeabi-v7a 包 ABI 不对"; exit 1; }
-          "$AAPT2" dump badging "dist/mytv-android-tv-${VERSION}-arm64-v8a-sdk23-original.apk" | grep -q "arm64-v8a" || { echo "arm64-v8a 包 ABI 不对"; exit 1; }
           (cd dist && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)
 
       - name: Prepare release notes
@@ -125,8 +124,7 @@ jobs:
             echo ""
             echo "## 下载"
             echo ""
-            echo "- \`mytv-android-tv-${VERSION}-armeabi-v7a-sdk23-original.apk\`：32 位 ARM 电视/盒子（如海信 arm32 电视）"
-            echo "- \`mytv-android-tv-${VERSION}-arm64-v8a-sdk23-original.apk\`：64 位 ARM 设备"
+            echo "- \`mytv-android-tv-${VERSION}-armeabi-v7a-sdk23-original.apk\`：arm32（armeabi-v7a）电视/盒子，如海信 arm32 电视。适配版只构建 arm32。"
             echo ""
             echo "包名 \`io.github.hhhmb763.mytv\`，与原版共存。设置 → 外观 →「启动时自动进入全部频道」默认关闭，打开后启动直达全部频道。"
             echo ""

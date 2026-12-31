@@ -81,8 +81,9 @@ android {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = true
+            // 适配版：只构建 arm32（armeabi-v7a）
+            include("armeabi-v7a")
+            isUniversalApk = false
         }
     }
 

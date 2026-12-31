@@ -13,14 +13,13 @@
 
 到 [Releases](https://github.com/hhhmb763-collab/mytv-android/releases) 下载：
 
-- `mytv-android-tv-<版本>-armeabi-v7a-sdk23-original.apk`：32 位 ARM 电视/盒子（如海信 arm32、Android 12 电视）。
-- `mytv-android-tv-<版本>-arm64-v8a-sdk23-original.apk`：64 位 ARM 设备。
+- `mytv-android-tv-<版本>-armeabi-v7a-sdk23-original.apk`：arm32（armeabi-v7a）电视/盒子，如海信 arm32、Android 12 电视。适配版只构建 arm32（v0.0.1 首发曾附带 arm64 包，后续版本只出 arm32 一个 APK）。
 
 最低 Android 6.0（SDK 23）。APK 为云端构建的 release 签名包，校验值见 Release 说明与 `SHA256SUMS`。
 
 ## 上游自动同步
 
-每 6 小时检测上游 `stable` 分支新提交：自动合并 → 递增适配版版本 → 云端构建双 ABI 签名 APK → 发布 Release。合并冲突或构建失败时自动开 Issue 并停止，不发布坏包。详见 [`.github/workflows/upstream-sync.yml`](.github/workflows/upstream-sync.yml)。
+每 6 小时检测上游 `stable` 分支新提交：自动合并 → 递增适配版版本 → 云端构建 arm32 签名 APK → 发布 Release。合并冲突或构建失败时自动开 Issue 并停止，不发布坏包。详见 [`.github/workflows/upstream-sync.yml`](.github/workflows/upstream-sync.yml)。
 
 > 说明：上游源码在 `stable` 分支，`main` 分支与上游 Release 标签只有文档、无源码，因此自动同步跟踪的是 `stable` 分支提交，而不是上游 Release 标签。
 
